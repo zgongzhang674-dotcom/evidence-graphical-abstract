@@ -1,6 +1,6 @@
 # 依赖、物理尺寸与真实导出
 
-版本：Evidence Graphical Abstract 1.0.0，2026-12-11。标准库代码要求 Python 3.10+。
+版本：Evidence Graphical Abstract 1.2.0，2026-12-12。标准库代码要求 Python 3.10+。
 本地验证环境是 Ubuntu 24.04 / Python 3.12.3；这些版本不是对平台环境的假设。
 
 先用 `inspect_source.py --probe` 发现真实能力，再选择已经可用的导出工具。
@@ -54,3 +54,8 @@ SVG 的 stroke-width 在画布 mm 坐标下也按 mm；按目标尺寸核对线�
 
 仅检查文件存在无法证明可打开。`export-checks.json` 中 status=ok 指请求的导出完成，
 不代表科学/视觉审阅完成；result.json 的状态还需满足实际原始任务。
+
+导出记录包含实际 SVG 的 SHA-256 和每个导出件的哈希。重新导出时，旧的派生文件
+移到 `_superseded/`，当前文件仅在新导出成功后生效。该目录用于失败恢复，不是当前
+交付件；`audit.py` 跳过历史文件并核对当前主文件/导出哈希。修复后成功重建会清理旧的
+failure.json，新的部分完成状态仍由当前 export-checks 和 result.json 明确表达。

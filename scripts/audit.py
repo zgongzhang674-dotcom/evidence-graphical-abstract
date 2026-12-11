@@ -45,7 +45,7 @@ def check_result(case, result, root, require_review=True):
         warnings.append("Read output_contract/task.md and retain all specified fields; no contract shape was guessed")
     artifacts = []
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or path.is_symlink() or path.name == "delivery-audit.json":
+        if not path.is_file() or path.is_symlink() or path.name == "delivery-audit.json" or '_superseded' in path.parts:
             continue
         record = {"path": str(path.relative_to(root)), "bytes": path.stat().st_size, "sha256": digest(path)}
         if not path.stat().st_size:
@@ -62,6 +62,27 @@ def check_result(case, result, root, require_review=True):
             except Exception as exc:
                 errors.append(record["path"] + ": invalid SVG: " + str(exc))
         artifacts.append(record)
+    complete = str(result.get('status','')).lower() in {'complete','completed','success','ok'}
+    for checks_path in root.rglob('export-checks.json'):
+        if '_superseded' in checks_path.parts:
+            continue
+        checks = load_json(checks_path)
+        source = checks.get('source_svg')
+        if source:
+            # Prefer the delivered master beside the checks; allow the recorded build location as fallback.
+            local = checks_path.parent / Path(source).name
+            source_path = local if local.is_file() else Path(source)
+            if not source_path.is_file() or digest(source_path) != checks.get('source_svg_sha256'):
+                errors.append(str(checks_path.relative_to(root))+': exports belong to a different/missing SVG revision')
+        if complete and checks.get('status') not in {'ok','not_requested'}:
+            errors.append('Completion claimed while an actual export is partial: '+str(checks_path.relative_to(root)))
+        for entry in checks.get('exports',{}).values():
+            if entry.get('status')=='ok':
+                path = checks_path.parent / entry['path']
+                if not path.is_file() or digest(path)!=entry.get('sha256'):
+                    errors.append('Export missing or changed since inspection: '+str(path))
+    if complete and (root/'failure.json').exists():
+        errors.append('Completion claimed despite the latest failed build; repair and rebuild first')
     # Only inspect declared artifact entries, not scientific source paths in /input.
     declared = result.get("artifacts", [])
     if isinstance(declared, dict):

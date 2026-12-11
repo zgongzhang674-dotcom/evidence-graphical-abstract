@@ -52,3 +52,24 @@ for other papers. No reference PDF or prebuilt paper answer is shipped in this S
 The native scene example, source coverage checks and required visual review make
 these choices reusable, while scientific interpretation remains the Agent's task.
 No matched reader study or formal quality-gain claim is made.
+
+## 1.2 comparison and repair
+
+Revisited Hock et al.'s actual graphical abstract (repository PDF page 2) and
+Figures 3/6/7, including the body text on early biogenesis versus subsequent chase
+turnover. A same-paper redraw made the selected intermediate explicit and enlarged
+the discriminating experimental qualifier. Actual PDF/color/grayscale reviews also
+caught label occlusion that text extraction did not detect; foreground label order
+was corrected. This remains a symbolic, selective representation.
+
+Read [Weissgerber et al., Beyond Bar and Line Graphs](https://doi.org/10.1371/journal.pbio.1002128),
+including actual Figures 1–3 and captions (accessible print PDF pages 2–3). Borrowed
+the distinction between supplied summaries and raw observations, and the use of
+source-defined pairing. New dot plots retain each observation; they do not invent
+replicates or compute new statistical conclusions. A synthetic paired example was
+qualitatively compared with the published plot type, then given an explicit pair
+count/line definition. Its numbers are not the paper's measurements.
+
+Version 1.2 also checks existing chart calibration against old/new tables and
+tests unchanged regions in actual exports. These local product checks complement
+source/geometry tests; official performance and Agent gain remain platform-measured.

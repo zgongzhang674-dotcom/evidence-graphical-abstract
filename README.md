@@ -1,4 +1,4 @@
-# Evidence Graphical Abstract 1.1.0
+# Evidence Graphical Abstract 1.2.0
 
 A source-bound scientific graphical-abstract Skill for an Agent. It produces and
 edits SVG objects, exports actual PDF/PNG previews, and records scientific claims,
@@ -22,6 +22,7 @@ tools verify actual PDF dimensions, font embedding and glyphs.
 ```bash
 python -B scripts/inspect_source.py --probe
 python -B examples/run_scene_example.py --out /tmp/graphical-abstract-scene
+python -B examples/run_data_example.py --out /tmp/graphical-abstract-data
 ```
 
 This is a **synthetic interface example**, not official test output. Open the real
@@ -36,6 +37,7 @@ exact data marks and bounded conclusions without four large cards.
 - [Build mechanism/workflow panels](references/diagram-spec.md) from source-bound claims.
 - [Build editable charts](references/chart-spec.md) from CSV/TSV observations.
 - [Edit an existing SVG](references/editing.md) while preserving originals and untouched objects.
+- [Update original chart objects](references/chart-update.md) from old/new source tables, keeping the calibrated axes and surrounding figure.
 - Inspect actual exports; retain honest source, uncertainty and review records.
 
 The default layout is a convenience, not a substitute for scientific judgment.
@@ -48,3 +50,10 @@ Research is recorded in [prior art](references/prior-art.md). New code, instruct
 and synthetic examples use MIT; the unmodified AutoIllustrate geometry dependency
 uses Apache-2.0. See [NOTICE](NOTICE.md). Versioned changes should preserve documented
 interfaces and rerun representative builds and edit/export checks before release.
+
+Version 1.2 adds source-preserving chart updates, categorical raw/paired observation
+plots, grouped summary bars and optional grayscale hatching. It fixes zero-only
+bar domains, rejects hidden narrative placeholders, and pins exports to the exact
+master revision so failed retries cannot leave older images labeled as current.
+These are locally verified capabilities; they are not claims about official
+hidden-case scores or measured model gains.

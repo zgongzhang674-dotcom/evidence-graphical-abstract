@@ -12,7 +12,7 @@ import sys
 import unicodedata
 import xml.etree.ElementTree as ET
 
-from common import (INK, SVG, check_evidence, digest, export_svg, load_json,
+from common import (INK, SVG, check_evidence, clear_failure, digest, export_svg, load_json,
                     read_table, save_json)
 from vendor import panel_geometry as geometry
 
@@ -618,6 +618,7 @@ def main(argv=None):
         report["status"] = "failed" if report["errors"] else "mechanical_checks_passed"
         save_json(report_path, report)
         if report["errors"]:
+            save_json(out / 'failure.json', {'status':'failed','errors':report['errors']})
             print(json.dumps({"status": "failed", "errors": report["errors"], "report": str(report_path)}, ensure_ascii=False))
             return 2
         if args.command == "validate":
@@ -649,6 +650,7 @@ def main(argv=None):
             raise ValueError("Supported exports: pdf,png,tiff,eps")
         exports = export_svg(svg_path, out, spec["canvas"]["dpi"], formats)
         save_json(out / "export-checks.json", exports)
+        clear_failure(out)
         print(json.dumps({"status": exports["status"], "editable_svg": str(svg_path),
                           "warnings": report["warnings"], "scientific_review": "pending",
                           "visual_review": "pending"}, ensure_ascii=False))

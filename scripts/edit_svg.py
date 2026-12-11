@@ -12,7 +12,7 @@ import shutil
 import sys
 import xml.etree.ElementTree as ET
 
-from common import (SVG, XLINK, check_evidence, digest, export_svg, load_json,
+from common import (SVG, XLINK, check_evidence, clear_failure, digest, export_svg, load_json,
                     parse_svg, save_json, semantic_hash, svg_ids, svg_locations)
 
 
@@ -188,6 +188,7 @@ def apply_patch(source, patch, patch_base, out, dpi=300):
     # A real before preview helps spot unintended visual changes.
     before_exports = export_svg(original, out, dpi, ("png",))
     save_json(out / "original-preview-checks.json", before_exports)
+    clear_failure(out)
     return {"status": exports["status"], "unchanged_elements": len(unchanged),
             "changed_elements": changed, "scientific_review": "pending", "visual_review": "pending"}
 

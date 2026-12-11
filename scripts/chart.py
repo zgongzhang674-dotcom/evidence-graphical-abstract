@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 import xml.etree.ElementTree as ET
-from common import SVG, INK, check_evidence, digest, export_svg, load_json, read_table, save_json
+from common import SVG, INK, check_evidence, clear_failure, digest, export_svg, load_json, read_table, save_json
 from figure import element, text_element, text_width
 
 PALETTE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#6B6176', '#665200']
@@ -52,6 +52,8 @@ def domain(values, axis, zero=False):
             hi = hi + pad if hi > 0 or not zero else hi
     if zero and not lo <= 0 <= hi:
         raise ValueError('Bars must include their zero baseline; use a point chart for truncated scales')
+    if lo == hi:  # All observed bars may legitimately be zero.
+        hi = lo + 1
     if scale == 'log10' and lo <= 0:
         raise ValueError('Log domain must be positive')
     return lo, hi, scale
@@ -111,8 +113,9 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
         if not axis.get('label') or 'unit' not in axis or axis['column'] not in columns:
             raise ValueError('Each axis needs a source column, a label and an explicit unit (empty for categories/dimensionless)')
     kind = spec.get('kind', 'bar')
-    if kind not in ('bar', 'line', 'scatter'):
-        raise ValueError('Supported charts: bar, line, scatter')
+    if kind not in ('bar', 'line', 'scatter', 'dot'):
+        raise ValueError('Supported charts: bar, line, scatter, dot')
+    categorical = kind in ('bar', 'dot')
     if kind == 'bar' and yaxis.get('scale', 'linear') != 'linear':
         raise ValueError('Log bars have no zero baseline; use scatter/line')
     key_column = binding.get('key_column')
@@ -138,6 +141,10 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
     if errorspec and (not errorspec.get('label') or not errorspec.get('evidence') or
                       any(e not in evidence for e in errorspec['evidence'])):
         raise ValueError('Error bars need their exact meaning/coverage and source evidence')
+    caption = spec.get('caption')
+    if caption and (not isinstance(caption,dict) or not caption.get('text') or not caption.get('evidence') or
+                    any(e not in evidence for e in caption['evidence'])):
+        raise ValueError('Chart caption needs text and valid source evidence')
     points = []
     for rownum, row in enumerate(rows, 1):
         key = row[key_column]
@@ -145,7 +152,7 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
             continue
         y = numeric(row[yaxis['column']])
         p = {'key': key, 'row': rownum, 'x_raw': row[xaxis['column']], 'y_raw': row[yaxis['column']],
-             'x': row[xaxis['column']] if kind == 'bar' else numeric(row[xaxis['column']]),
+             'x': row[xaxis['column']] if categorical else numeric(row[xaxis['column']]),
              'y': y, 'series': row[series_col] if series_col else 'Observations', 'cells': dict(row)}
         for axis in (xaxis, yaxis):
             if axis.get('unit_column') and row[axis['unit_column']] != axis['unit']:
@@ -164,6 +171,26 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
         points.append(p)
     if not points:
         raise ValueError('No observations remain')
+    categories = list(dict.fromkeys(p['x'] for p in points)) if categorical else []
+    if categorical and any(not str(c).strip() for c in categories):
+        raise ValueError('Categorical observations need nonempty condition labels')
+    paired = spec.get('pair_column')
+    if paired:
+        if kind != 'dot' or paired not in columns or not spec.get('pair_evidence') or any(e not in evidence for e in spec['pair_evidence']):
+            raise ValueError('Pairing needs kind=dot, a source pair_column and valid pair_evidence')
+        pairs = {}
+        for p in points:
+            pair_id = p['cells'][paired]
+            if not pair_id:
+                raise ValueError('Missing subject/pair identifier')
+            pairs.setdefault(pair_id, []).append(p)
+        for key, ps in pairs.items():
+            if len(ps) != len(categories) or {p['x'] for p in ps} != set(categories):
+                raise ValueError('Each pair must have exactly one observation per condition; document incomplete pairs separately')
+    if kind == 'bar':
+        identities = [(p['x'], p['series']) for p in points]
+        if len(set(identities)) != len(identities):
+            raise ValueError('Repeated condition/series in a summary bar chart; use dot for actual replicate observations')
     names = list(dict.fromkeys(p['series'] for p in points))
     styles = spec.get('styles') or {n: {'color': PALETTE[i % len(PALETTE)], 'marker': MARKERS[i % 4]} for i, n in enumerate(names)}
     if set(styles) != set(names):
@@ -172,16 +199,19 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
         style.setdefault('marker', MARKERS[names.index(name) % 4])
         if not re.fullmatch(r'#[a-fA-F0-9]{6}', style.get('color', '')) or style['marker'] not in MARKERS:
             raise ValueError('Styles need #RRGGBB color and circle/square/triangle/diamond marker')
+        if style.get('pattern','none') not in ('none','diagonal'):
+            raise ValueError('Bar pattern must be none or diagonal')
     c = spec.get('canvas', {})
     width, height, pt = numeric(c.get('width_mm', 112)), numeric(c.get('height_mm', 72)), numeric(c.get('font_pt', 9))
     if width < 65 or height < 50 or pt < 6:
         raise ValueError('Chart is too small; enlarge it instead of shrinking labels')
     yvalues = [p[k] for p in points for k in ('y', 'lower', 'upper') if k in p]
     ydom = domain(yvalues, yaxis, zero=kind == 'bar')
-    xdom = None if kind == 'bar' else domain([p['x'] for p in points], xaxis)
+    xdom = None if categorical else domain([p['x'] for p in points], xaxis)
     ytick = ticks(ydom)
     left = max(18, max(text_width(f'{v:g}', pt-1) for v in ytick) + 9)
-    top, bottom = 8., height - (20 if kind == 'bar' else 17)
+    caption_space = 7 if caption else 0
+    top, bottom = 8., height - (20 if categorical else 17) - caption_space
     right = width - 5
     if len(names) > 1:
         top = 14.
@@ -191,6 +221,16 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
             'viewBox': f'0 0 {width} {height}', 'font-family': c.get('font_family', 'DejaVu Sans'), 'role': 'img'})
     element(root, 'title', text=spec.get('title', yaxis['label']))
     element(root, 'rect', {'width': width, 'height': height, 'fill': '#FFFFFF'})
+    defs = element(root, 'defs')
+    fills = {}
+    for i,name in enumerate(names):
+        fills[name] = styles[name]['color']
+        if kind=='bar' and styles[name].get('pattern')=='diagonal':
+            pid=f'bar-fill-{i}'
+            pattern=element(defs,'pattern',{'id':pid,'width':2,'height':2,'patternUnits':'userSpaceOnUse','patternTransform':'rotate(35)'})
+            element(pattern,'rect',{'width':2,'height':2,'fill':styles[name]['color']})
+            element(pattern,'path',{'d':'M0,0 V2','stroke':'white','stroke-width':.5})
+            fills[name]='url(#'+pid+')'
     def layer(ident):
         return element(root, 'g', {'id': ident, f'{{{INK}}}groupmode': 'layer', f'{{{INK}}}label': ident})
     axes, marks, labels, legend = [layer(n) for n in ('axes', 'data-marks', 'data-labels', 'legend')]
@@ -201,7 +241,7 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
         element(axes, 'path', {'id': f'y-grid-{i}', 'd': f'M{left},{yp} H{right}', 'stroke': '#D9E0E6', 'stroke-width': .18})
         text_element(axes, f'y-tick-{i}', left-2, yp+.9, f'{value:g}', pt-1, 'end')
     element(axes, 'path', {'id': 'axis-lines', 'd': f'M{left},{top} V{bottom} H{right}', 'fill': 'none', 'stroke': '#334155', 'stroke-width': .3})
-    if kind != 'bar':
+    if not categorical:
         for i, value in enumerate(ticks(xdom)):
             xp = xm(value)
             element(axes, 'path', {'d': f'M{xp},{bottom} v1', 'stroke': '#334155', 'stroke-width': .3})
@@ -212,27 +252,45 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
     xlabel, ylabel = axis_label(xaxis), axis_label(yaxis)
     if text_width(xlabel, pt) > width-8 or text_width(ylabel, pt) > height-8:
         raise ValueError('Axis label too long for this panel; enlarge or use an unambiguous short label')
-    text_element(axes, 'x-label', (left+right)/2, height-7, xlabel, pt, 'middle')
+    text_element(axes, 'x-label', (left+right)/2, height-7-caption_space, xlabel, pt, 'middle')
     yl = text_element(axes, 'y-label', 4, (top+bottom)/2, ylabel, pt, 'middle')
     yl.set('transform', f'rotate(-90 4 {(top+bottom)/2})')
     if kind == 'bar' and not ydom[0] == 0:
         element(axes, 'path', {'id': 'zero-baseline', 'd': f'M{left},{ym(0)} H{right}', 'stroke': '#334155', 'stroke-width': .4})
+    category_step = (right-left)/len(categories) if categorical else None
+    if categorical:
+        for i, label in enumerate(categories):
+            if text_width(label, pt-1) > category_step-1:
+                raise ValueError('Category labels overlap; enlarge panel or shorten labels without changing identity')
+            text_element(labels, f'category-{i}', left+(i+.5)*category_step, bottom+4.2, label, pt-1, 'middle')
+    placed = {}
+    if kind == 'dot':
+        # Stable sideways displacement only; y remains the exact observation.
+        for p in sorted(points, key=lambda p: (categories.index(p['x']), p['y'], p['key'])):
+            peers = placed.setdefault(p['x'], [])
+            slots = [0]+[s*2.7 for i in range(1, 30) for s in (i, -i)]
+            offset = next((v for v in slots if abs(v) <= category_step*.32 and
+                          all((v-o)**2+(ym(p['y'])-yy)**2 >= 2.7**2 for o, yy in peers)), None)
+            if offset is None:
+                raise ValueError('Raw points overlap at this size; enlarge the panel or use a suitable native distribution plot')
+            p['display_offset_mm'] = offset
+            peers.append((offset, ym(p['y'])))
     for i, p in enumerate(points):
-        xp = left + (i+.5)*(right-left)/len(points) if kind == 'bar' else xm(p['x'])
+        xp = left + (categories.index(p['x'])+.5)*category_step if categorical else xm(p['x'])
+        if kind == 'bar':
+            xp += ((names.index(p['series'])+.5)/len(names)-.5)*category_step*.8
+        elif kind == 'dot':
+            xp += p['display_offset_mm']
         yp = ym(p['y'])
         p.update(svg_element=f'datum-{i+1}', x_mm=xp, y_mm=yp)
         attrs = {'data-source-row': p['row'], 'data-source-key': p['key'], 'data-value': p['y_raw']}
         style = styles[p['series']]
         if kind == 'bar':
-            bw = (right-left)/len(points)*.58
+            bw = category_step*.58/len(names)
             if bw < 1.5:
                 raise ValueError('Too many bars for this canvas')
             element(marks, 'rect', dict(attrs, id=p['svg_element'], x=xp-bw/2, y=min(yp, ym(0)),
-                    width=bw, height=abs(yp-ym(0)), fill=style['color']))
-            label = p['x_raw']
-            if text_width(label, pt-1) > (right-left)/len(points)-1:
-                raise ValueError('Category labels overlap; enlarge panel or shorten labels without changing identity')
-            text_element(labels, f'category-{i}', xp, bottom+4.2, label, pt-1, 'middle')
+                    width=bw, height=abs(yp-ym(0)), fill=fills[p['series']]))
         else:
             marker(marks, xp, yp, style, p['svg_element'], attrs)
         if errorspec:
@@ -245,6 +303,16 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
             if labely < 3 or labely > bottom-1 and p['y'] < 0:
                 report['warnings'].append('Value label near axis: inspect rendered chart')
             text_element(labels, f'value-{i+1}', xp, labely, p['y_raw'], pt-1, 'middle')
+    pair_records = []
+    if paired:
+        for i, (key, ps) in enumerate(sorted(pairs.items())):
+            ordered = sorted(ps, key=lambda p: categories.index(p['x']))
+            d = 'M' + ' L'.join(f"{p['x_mm']},{p['y_mm']}" for p in ordered)
+            path = element(marks, 'path', {'id':f'pair-{i+1}', 'd':d, 'fill':'none',
+                'stroke':'#98A6B3', 'stroke-width':.3, 'data-pair-id':key})
+            marks.remove(path); marks.insert(0, path)
+            pair_records.append({'pair_id':key, 'svg_element':f'pair-{i+1}',
+                                 'keys':[p['key'] for p in ordered], 'evidence':spec['pair_evidence']})
     if kind == 'line':
         for i, name in enumerate(names):
             ps = sorted([p for p in points if p['series'] == name], key=lambda p: p['x'])
@@ -262,13 +330,21 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
             needed = text_width(name, pt-1) + 10
             if xx + needed > right+2:
                 raise ValueError('Legend does not fit; enlarge canvas or shorten series labels')
-            marker(legend, xx+1, 5, styles[name], f'legend-symbol-{i}')
+            if kind == 'bar':
+                element(legend, 'rect', {'id':f'legend-symbol-{i}', 'x':xx, 'y':3.9,
+                    'width':2.2, 'height':2.2, 'fill':fills[name]})
+            else:
+                marker(legend, xx+1, 5, styles[name], f'legend-symbol-{i}')
             text_element(legend, f'legend-label-{i}', xx+4, 6, name, pt-1)
             xx += needed
     if errorspec:
         if text_width(errorspec['label'], pt-1) > width-6:
             raise ValueError('Error-bar explanation too long for canvas')
-        text_element(legend, 'error-definition', width/2, height-1.8, errorspec['label'], pt-1, 'middle')
+        text_element(legend, 'error-definition', width/2, height-1.8-caption_space, errorspec['label'], pt-1, 'middle')
+    if caption:
+        if text_width(caption['text'],pt-1)>width-6:
+            raise ValueError('Chart caption is too long; enlarge or shorten it without dropping required definitions')
+        text_element(legend,'chart-caption',width/2,height-2.5,caption['text'],pt-1,'middle').set('data-evidence',' '.join(caption['evidence']))
     svg = out/'chart.svg'
     ET.ElementTree(root).write(svg, encoding='utf-8', xml_declaration=True)
     saved = copy.deepcopy(spec)
@@ -276,6 +352,8 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
         source['path'] = str((Path(base)/source['path']).resolve())
     save_json(out/'chart.source.json', saved)
     report.update(case_id=spec['case_id'], points=points, exclusions=exclusions, styles=styles,
+                  categories=categories, pair_connections=pair_records,
+                  display_offsets='dot: horizontal collision avoidance only; no numeric x meaning' if kind=='dot' else None,
                   x_domain=xdom, y_domain=ydom, status='mechanical_checks_passed',
                   scientific_review='pending; source correctness and statistical meaning require review')
     save_json(out/'chart-provenance.json', report)
@@ -284,6 +362,7 @@ def build_chart(spec, base, out, formats=('pdf', 'png')):
         save_json(out/'export-checks.json', exported)
     else:
         exported = {'status': 'not_requested'}
+    clear_failure(out)
     return svg, report, exported
 
 

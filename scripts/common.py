@@ -45,6 +45,13 @@ def digest(path):
     return h.hexdigest()
 
 
+def clear_failure(out):
+    """A successful new build replaces a previous failed invocation's status."""
+    path = Path(out) / 'failure.json'
+    if path.is_file():
+        path.unlink()
+
+
 def run(args, timeout=60):
     process = subprocess.run([str(a) for a in args], capture_output=True,
                              text=True, timeout=timeout)
@@ -305,6 +312,8 @@ def export_svg(svg_path, out_dir, dpi=300, formats=("pdf", "png")):
     if not 36 <= dpi <= 2400:
         raise ValueError("DPI must be between 36 and 2400")
     result = {"requested_dpi": dpi, "exports": {}, "checks": {},
+              "source_svg": str(svg_path.resolve()), "source_svg_sha256": digest(svg_path),
+              "superseded_files": [],
               "expected_size_mm": [width_mm, height_mm], "expected_size_px": expected_px,
               "size_basis": size_provenance, "limitations": [], "visual_review": "pending"}
     families = sorted({e.get("font-family") for e in svg_root.iter() if e.get("font-family")})
@@ -325,10 +334,27 @@ def export_svg(svg_path, out_dir, dpi=300, formats=("pdf", "png")):
     # EPS is produced from the PDF; TIFF from the same raster as PNG.
     if "eps" in needed:
         needed.add("pdf")
+    def retire(path):
+        if path.is_file():
+            history = out_dir / '_superseded'
+            history.mkdir(exist_ok=True)
+            old = history / (digest(path) + '-' + path.name)
+            if old.exists():
+                path.unlink()  # Identical generated derivative already preserved.
+            else:
+                path.replace(old)
+            result['superseded_files'].append(str(old.relative_to(out_dir)))
+    if 'pdf' in needed:
+        for path in out_dir.glob(svg_path.stem+'-pdf-preview*.png'):
+            retire(path)
+        for suffix in ('-pdf-text.txt', '-pdffonts.txt'):
+            retire(out_dir/(svg_path.stem+suffix))
     for extension in ("pdf", "png", "tiff", "eps"):
         if extension not in needed:
             continue
-        target = out_dir / (svg_path.stem + "." + extension)
+        final_target = out_dir / (svg_path.stem + "." + extension)
+        retire(final_target)
+        target = out_dir / (svg_path.stem + ".rendering." + extension)
         errors, backend = [], None
         if extension in ("pdf", "png"):
             candidates = []
@@ -350,6 +376,8 @@ def export_svg(svg_path, out_dir, dpi=300, formats=("pdf", "png")):
                                         svg_path])))
             for name, action in candidates:
                 try:
+                    if target.is_file():
+                        target.unlink()
                     action()
                     if target.is_file() and target.stat().st_size:
                         backend = name
@@ -373,6 +401,11 @@ def export_svg(svg_path, out_dir, dpi=300, formats=("pdf", "png")):
                     backend = "Ghostscript"
             except Exception as exc:
                 errors.append(str(exc))
+        if backend:
+            target.replace(final_target)
+        elif target.is_file():
+            retire(target)
+        target = final_target
         entry = {"status": "ok" if backend else "failed", "backend": backend, "errors": errors}
         if backend:
             entry.update(path=target.name, bytes=target.stat().st_size, sha256=digest(target))

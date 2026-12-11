@@ -25,10 +25,20 @@ unknown physical unit. `unit_column` checks that all plotted rows agree with the
 declared unit. CSV/TSV need unique headers, complete rows, a unique nonempty key
 per row and finite numeric cells. Missing values are not converted to zero.
 
-- `kind`: bar (categorical x), line or scatter (numeric x). Bars include zero;
+- `kind`: bar or dot (categorical x), line or scatter (numeric x). Bars include zero;
   line/scatter support `scale: "linear"` or `"log10"` per axis. Nonpositive log
   observations/error bounds fail. Line points sort by x within each series;
   duplicate x must be resolved without silent aggregation. Use scatter for replicates.
+- `dot` displays individual supplied observations within categories, keeping every
+  row key and exact numeric y. Stable horizontal displacement prevents overlapping
+  points; it has no numeric meaning. It computes no summaries. `pair_column` plus
+  source-linked `pair_evidence` connects actual matched subject IDs, with exactly
+  one observation per condition. Missing/duplicate pairs fail rather than being
+  invented. Distinguish biological and technical replicates using the real source.
+  Use summary bars only when the source/task calls for reported summaries; do not
+  manufacture raw observations from a mean and error bar.
+- With a `series_column`, bars sharing a category are placed side by side. Repeated
+  category/series keys fail rather than silently treating replicates as summaries.
 - `domain: [min,max]` on an axis is optional. A specified domain cannot silently
   clip an observation/error bar. All numeric mappings are saved; linear bars use
   value-proportional length, not area, and preserve signed values around zero.
@@ -42,6 +52,10 @@ per row and finite numeric cells. Missing values are not converted to zero.
   uncertainty is calculated. All intervals must contain the observation.
 - `value_labels`: optional boolean (default true for bars). Retains exact source
   strings. Too many/long labels require layout adjustment and actual inspection.
+- `caption`: optional `{text, evidence}` for source-supported sample counts,
+  pairing or other essential definitions. Put these on the actual chart instead
+  of leaving them only in a sidecar. `styles[name].pattern: "diagonal"` adds the
+  same editable hatch to a bar and its legend swatch for grayscale distinction.
 - `data.keys`: optional selection of actual row keys. Every omitted row must be
   listed in `data.exclude: {key: "scientific/task reason"}`. Without `keys`, all
   rows except explicitly documented exclusions are used. Filtering is not an
@@ -63,3 +77,7 @@ specialized log/error semantics) can use native SVG or Matplotlib with
 Keep editable vector marks and text; verify any colorbar's limits, direction,
 units, missing-data encoding and mapping. Do not invent a legend or reverse a
 colormap relative to the data. Actual requested dimensions override defaults.
+
+For existing source figures use [chart-update.md](chart-update.md) or an explicit
+native patch, preserving unrequested content. This renderer constructs a new
+chart; rerendering the whole page is not a source-preserving local edit.

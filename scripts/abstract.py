@@ -11,7 +11,7 @@ import shutil
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
-from common import SVG, INK, check_evidence, digest, export_svg, load_json, parse_svg, save_json, svg_ids, svg_size_mm
+from common import SVG, INK, check_evidence, clear_failure, digest, export_svg, load_json, parse_svg, save_json, svg_ids, svg_size_mm
 from figure import element, text_element, text_width, validate, write_svg
 from chart import build_chart
 
@@ -222,6 +222,7 @@ def build_abstract(spec_path, out, formats=('pdf', 'png')):
         'human_confirmation': 'not obtained; record only if actually provided'})
     exports = export_svg(target, out, int(c.get('dpi', 300)), formats) if formats else {'status': 'not_requested'}
     save_json(out/'export-checks.json', exports)
+    clear_failure(out)
     return {'status': 'partial' if partial or exports['status'] not in ('ok', 'not_requested') else 'built_pending_review',
             'svg': str(target), 'warnings': report['warnings'], 'uncertainty': partial}
 

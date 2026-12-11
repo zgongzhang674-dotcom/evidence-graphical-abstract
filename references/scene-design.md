@@ -79,3 +79,34 @@ State when partners are selectively omitted. Use line style to convey a defined
 meaning: a dashed line must not casually make an established relationship look
 hypothetical. A named process label often resolves an ambiguous arrow better than
 another decorative connector.
+
+For assembly, preserve a source-supported intermediate when omitting it would
+change the implied sequence. A row of component names joined by plus signs is
+not equivalent to a sequential assembly mechanism. Put evidence that distinguishes
+an early biogenesis defect from later turnover next to the result it qualifies.
+Use explicit scope notes when a module shows selected partners or a symbolic
+structure; do not make an unlabeled subset look exhaustive. If a numeric callout
+is approximate in the source, retain the approximation and experimental timing.
+
+Minimal binding schema (replace every placeholder with actual source content):
+
+```json
+{
+  "case_id":"actual-id", "dpi":300,
+  "sources":[{"id":"paper","path":"/input/paper.pdf","sha256":"actual-hash"}],
+  "evidence":[{"id":"finding","source":"paper","locator":{"kind":"page","page":3},"excerpt":"short actual phrase"}]
+}
+```
+
+Use a distinct fact/location for each materially different claim. SVG source
+attributes may be inherited within a coherent scientific group; they are not a
+substitute for checking whether every statement in that group follows from the
+source. Hidden content does not satisfy narrative roles. Inline hidden states
+are checked mechanically; stylesheet visibility, clipping and occlusion still
+need an actual rendered review.
+
+Inspect draw order as well as bounding boxes: a later overlapping component can
+cover an earlier label even when PDF text extraction and canvas checks pass.
+For an intentionally overlapping complex, place the labels after its component
+shapes or keep them in a separate foreground label layer. Verify the actual image
+in color and grayscale; essential component identity should survive without hue.

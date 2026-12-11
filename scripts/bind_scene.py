@@ -7,10 +7,11 @@ This route supports scientific spatial scenes without imposing a box layout.
 import argparse
 import copy
 import json
+import re
 from pathlib import Path
 import shutil
 import sys
-from common import check_evidence, digest, export_svg, load_json, parse_svg, save_json, svg_ids, svg_locations, svg_size_mm
+from common import check_evidence, clear_failure, digest, export_svg, load_json, parse_svg, save_json, svg_ids, svg_locations, svg_size_mm
 
 ROLES = {'question', 'method', 'result', 'conclusion'}
 DRAWABLE = {'path', 'rect', 'circle', 'ellipse', 'polygon', 'polyline', 'line', 'text', 'tspan', 'textPath', 'image', 'use'}
@@ -31,13 +32,19 @@ def bind_scene(source_svg, spec_path, out, formats=('pdf', 'png')):
     width, height, size_basis = svg_size_mm(root)
     mappings, roles = [], {}
     raster = []
+    hidden_objects = []
 
-    def walk(node, inherited_evidence=(), inherited_role=None, decorative=False):
+    def walk(node, inherited_evidence=(), inherited_role=None, decorative=False, hidden=False):
         if not isinstance(node.tag, str):
             return
         tag = node.tag.split('}')[-1]
         if tag in NON_DISPLAY:
             return
+        style = dict(re.findall(r'([\w-]+)\s*:\s*([^;]+)', node.get('style', '')))
+        display = style.get('display', node.get('display', '')).strip()
+        visibility = style.get('visibility', node.get('visibility', '')).strip()
+        opacity = style.get('opacity', node.get('opacity', '1')).strip()
+        hidden = hidden or display == 'none' or visibility in ('hidden', 'collapse') or opacity in ('0', '0.0', '0%')
         if 'data-evidence' in node.attrib:
             refs = tuple(node.get('data-evidence', '').split())
             if not refs or any(e not in evidence for e in refs):
@@ -63,7 +70,9 @@ def bind_scene(source_svg, spec_path, out, formats=('pdf', 'png')):
             if not refs and not decorative:
                 errors.append(f'{key}: scientific object has no evidence; bind it or mark a real presentation-only purpose')
             mapping = {'id': key, 'selector': locations[node], 'tag': tag,
-                       'evidence': list(refs), 'role': role, 'presentation_only': decorative}
+                       'evidence': list(refs), 'role': role, 'presentation_only': decorative, 'hidden': hidden}
+            if hidden:
+                hidden_objects.append(key)
             if decorative:
                 mapping['purpose'] = node.get('data-purpose', 'inherited presentation group')
             if is_text:
@@ -72,14 +81,14 @@ def bind_scene(source_svg, spec_path, out, formats=('pdf', 'png')):
                 raster.append(key)
             mappings.append(mapping)
         for child in node:
-            walk(child, refs, role, decorative)
+            walk(child, refs, role, decorative, hidden)
 
     walk(root)
     required = spec.get('required_roles', sorted(ROLES))
     if not isinstance(required, list) or any(r not in ROLES for r in required):
         errors.append('required_roles must be a list of narrative role names')
     else:
-        actual_roles = {m['role'] for m in mappings if m['evidence'] and not m['presentation_only']}
+        actual_roles = {m['role'] for m in mappings if m['evidence'] and not m['presentation_only'] and not m['hidden']}
         missing = sorted(set(required)-actual_roles)
         if missing:
             errors.append('Narrative roles without evidence-bound visible content: '+', '.join(missing))
@@ -90,6 +99,8 @@ def bind_scene(source_svg, spec_path, out, formats=('pdf', 'png')):
     report.update(case_id=spec.get('case_id'), source_svg_sha256=digest(source_svg),
                   source_spec_sha256=digest(spec_path), elements=mappings, narrative_roles=roles,
                   dimensions_mm=[width, height], size_basis=size_basis, raster_objects=raster,
+                  hidden_objects=hidden_objects,
+                  visibility_scope='Inline display/visibility/opacity only; stylesheets, clipping, paint, occlusion and geometry require actual preview review',
                   scientific_review='pending', visual_review='pending')
     if errors:
         report['status'] = 'failed'
@@ -109,6 +120,7 @@ def bind_scene(source_svg, spec_path, out, formats=('pdf', 'png')):
         'source_svg_preserved_exactly': True, 'human_confirmation': 'not obtained'})
     exports = export_svg(target, out, int(spec.get('dpi', 300)), formats) if formats else {'status': 'not_requested'}
     save_json(out/'export-checks.json', exports)
+    clear_failure(out)
     return {'status': 'built_pending_review' if exports['status'] in ('ok', 'not_requested') else 'partial',
             'svg': str(target), 'source_bound_objects': sum(not m['presentation_only'] for m in mappings),
             'warnings': warnings}

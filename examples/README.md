@@ -8,6 +8,7 @@ From any directory, with Python 3.10+ and a working SVG/PDF renderer:
 ```bash
 python -B /skills/weekly-skill/examples/run_scene_example.py --out /app/work/scene-example
 python -B /skills/weekly-skill/examples/run_example.py --out /app/work/example
+python -B /skills/weekly-skill/examples/run_data_example.py --out /app/work/data-example
 ```
 
 The first command draws matched membrane conditions as native SVG objects and
@@ -47,3 +48,11 @@ reasonable result object is:
 Populate it with actual paths/status after the real task; this illustration is
 not a valid completed case. Add `review.json` as described in SKILL.md and run the
 delivery audit. The input files are under the package's MIT license.
+
+`run_data_example.py` makes a separate synthetic update to the scene's two bars,
+SDs and numeric labels (0.60/0.20 mg/L; SD 0.08/0.03). It preserves the exact input
+SVG and unrequested scene objects, with `after/data-update.json` and the generated
+patch. `before/` and `after/` contain actual export previews. It also creates eight
+synthetic raw observations from four paired IDs in `paired/chart.svg`, with the
+matching PDF/PNG and source table. The line definition and pair count are printed
+on the chart. These values are interface demonstrations only.

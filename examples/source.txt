@@ -1,0 +1,6 @@
+SYNTHETIC INTERFACE EXAMPLE. Not a real study or an official challenge case.
+Question: Is tracer concentration in collected permeate lower with a coated membrane than with a control membrane at 10 minutes?
+Method: A tracer feed passes through a membrane and the permeate is collected at 10 minutes. Both coated and control membranes use this sequence.
+The table reports supplied example means and sample standard deviations from n=3 synthetic measurements per condition. Concentrations are in mg/L. No inferential statistical test is provided.
+Result: The control mean is 0.80 mg/L with SD 0.06 mg/L; the coated mean is 0.35 mg/L with SD 0.04 mg/L.
+Conclusion: The coated condition has a lower measured tracer concentration in this example at 10 minutes. These data do not establish durability or a molecular mechanism.

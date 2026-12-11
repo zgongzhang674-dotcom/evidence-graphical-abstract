@@ -1,0 +1,41 @@
+# Synthetic minimal invocation
+
+The two input files here are **authored synthetic data**, not a real study,
+official case, expected hidden answer or evidence of measured Skill gain.
+
+From any directory, with Python 3.10+ and a working SVG/PDF renderer:
+
+```bash
+python -B /skills/weekly-skill/examples/run_example.py --out /app/work/example
+```
+
+The script creates actual source-bound specs and runs the composer. Expected
+**example output structure**, not pre-rendered answers:
+
+```
+example/specs/abstract.json, diagram.json, chart.json
+example/artifacts/graphical-abstract.svg
+example/artifacts/graphical-abstract.pdf
+example/artifacts/graphical-abstract.png
+example/artifacts/graphical-abstract-pdf-preview-1.png
+example/artifacts/graphical-abstract.source.json
+example/artifacts/provenance.json, changes.json, export-checks.json
+example/artifacts/parts/method/diagram.svg, validation.json
+example/artifacts/parts/result/chart.svg, chart-provenance.json
+```
+
+Inspect the previews yourself. A successful build reports `built_pending_review`,
+not scientific completion. The chart must show exactly 0.80 and 0.35 mg/L with
+supplied SD extents 0.06 and 0.04; the source strings remain in the mapping. The
+three method entities and the four narrative roles remain separately editable.
+
+For a real case use **its original output_contract**. Only if it has none, a
+reasonable result object is:
+
+```json
+{"case_id":"actual-input-id","status":"partial","artifacts":[],"sources":[],"uncertainty":["review pending"],"changes":[],"checks":{}}
+```
+
+Populate it with actual paths/status after the real task; this illustration is
+not a valid completed case. Add `review.json` as described in SKILL.md and run the
+delivery audit. The input files are under the package's MIT license.

@@ -1,0 +1,3 @@
+id,condition,mean,sd,unit,n
+control,Control,0.80,0.06,mg/L,3
+coated,Coated,0.35,0.04,mg/L,3

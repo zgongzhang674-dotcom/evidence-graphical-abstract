@@ -40,7 +40,7 @@ def make_specs(out):
                      'visual': {'kind': 'diagram', 'path': 'diagram.json'}},
           'result': {'text': 'Reported concentration is lower for the coated condition.', 'evidence': ['e4', 'e5'],
                      'visual': {'kind': 'chart', 'path': 'chart.json'}},
-          'conclusion': {'text': 'Lower measured tracer at 10 min; durability and molecular mechanism remain untested. SYNTHETIC EXAMPLE.', 'evidence': ['e1', 'e6']}})
+          'conclusion': {'text': 'Lower measured tracer at 10 min; these data do not establish durability or a molecular mechanism. SYNTHETIC EXAMPLE.', 'evidence': ['e1', 'e6']}})
     for name, value in [('diagram', diagram), ('chart', chart), ('abstract', spec)]:
         save_json(out/(name+'.json'), value)
     return out/'abstract.json'

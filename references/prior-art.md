@@ -32,3 +32,23 @@ require the platform's fixed cases and repeated native traces.
 Complex spatial illustration needs Agent-authored native SVG or available
 specialist tools. Statistical inference is outside this renderer. CMYK/ICC,
 unusual Office source formats and raster reconstruction need separate checks.
+
+## 1.1 actual-artifact comparison
+
+Compared actual graphical abstracts for Nava-Ocampo et al. (Desalination 2020,
+[DOI](https://doi.org/10.1016/j.desal.2020.114650)), Hannigan et al. (MCP 2020,
+[DOI](https://doi.org/10.1074/mcp.RA120.002228)) and Hock et al. (MCP 2020,
+[DOI](https://doi.org/10.1074/mcp.RA120.002076)). Used real PDF pages and equal-width
+renders, not method descriptions alone. The synthetic 1.0 example was too dependent
+on generic cards and prose; object/condition expression needed improvement.
+
+Read Hock et al.'s full paper, graphical abstract and Figures 6/7 for an independent
+same-source redrawing study. The original uses membrane context, module hierarchy
+and a focal assembly-factor annotation; those principles informed the scene route.
+The study's simplified editable glyphs preserve less molecular detail than the
+original structural rendering. Source-specific scientific details are not defaults
+for other papers. No reference PDF or prebuilt paper answer is shipped in this Skill.
+
+The native scene example, source coverage checks and required visual review make
+these choices reusable, while scientific interpretation remains the Agent's task.
+No matched reader study or formal quality-gain claim is made.

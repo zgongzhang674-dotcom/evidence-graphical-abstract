@@ -54,8 +54,20 @@ and genuine scale bars. Do not invent a scale for a schematic; label “not to s
 when relevant. Do not turn association into activation, sequence into causation,
 or an experimental readout into a proposed molecular mechanism.
 
-For common diagram-plus-chart abstracts, read [the composition interface](references/abstract-spec.md)
-and use the deterministic composer:
+**Scientific scenes are the main route when objects, compartments or conditions
+carry the finding.** Read [scene design and binding](references/scene-design.md).
+Author a content-specific SVG with named layers, stable IDs, `data-evidence` on
+scientific groups/objects and `data-role` on the four narrative roles. Use short
+labels and consistent condition colors/shapes; depict the changed object rather
+than relegating the comparison to prose. Preserve uncertainty and do not invent
+scientific structure for visual richness. Bind and export the actual master:
+
+```bash
+python -B "$S/scripts/bind_scene.py" --svg /app/work/scene.svg --spec /app/work/source-facts.json --out /app/output --formats pdf,png
+```
+
+For a genuinely abstract workflow, or an intermediate draft whose layout fits,
+read [the composition interface](references/abstract-spec.md) and use the deterministic composer:
 
 ```bash
 python -B "$S/scripts/abstract.py" --spec /app/work/abstract.json --out /app/output --formats pdf,png
@@ -110,7 +122,11 @@ Installed rendering backends take priority; alternatives are in [runtime](refere
    in: scientific endpoints, compartments and spatial relationships; numeric
    heights/positions and uncertainty; legend agreement; missing glyphs; overlap,
    clipping, font substitution and excessive shrinking. Check source facts first,
-   then typography/layout. For edits compare before/after and the unchanged areas.
+   then typography/layout. Compare against a relevant actual figure/page in the
+   supplied material when available; record concrete visual gaps and repair them.
+   Also check a small display size: key objects, conditions and values should
+   remain identifiable. This comparison is qualitative, not an invented score.
+   For edits compare before/after and the unchanged areas.
 3. The final SVG is the editable master, with named layers, stable IDs and real
    text. PNG/PDF must be exported from that same final version. Keep the actual
    builder spec, table extracts, source map, version hashes, changes and export

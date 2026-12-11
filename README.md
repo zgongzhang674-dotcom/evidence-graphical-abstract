@@ -1,4 +1,4 @@
-# Evidence Graphical Abstract 1.0.0
+# Evidence Graphical Abstract 1.1.0
 
 A source-bound scientific graphical-abstract Skill for an Agent. It produces and
 edits SVG objects, exports actual PDF/PNG previews, and records scientific claims,
@@ -21,13 +21,18 @@ tools verify actual PDF dimensions, font embedding and glyphs.
 
 ```bash
 python -B scripts/inspect_source.py --probe
-python -B examples/run_example.py --out /tmp/graphical-abstract-example
+python -B examples/run_scene_example.py --out /tmp/graphical-abstract-scene
 ```
 
 This is a **synthetic interface example**, not official test output. Open the real
 PNG/PDF previews and verify their source mappings. See [example details](examples/README.md).
 
-- [Compose a single-page abstract](references/abstract-spec.md) from four narrative roles.
+The optional `examples/run_example.py` demonstrates the fixed composer. The scene
+example demonstrates matched conditions, meaningful color reuse, short labels,
+exact data marks and bounded conclusions without four large cards.
+
+- [Draw an evidence-bound scientific scene](references/scene-design.md) around the actual objects, compartments and conditions; `bind_scene.py` preserves and checks the authored SVG.
+- [Compose a simple workflow abstract](references/abstract-spec.md) from four narrative roles when a fixed layout fits the content.
 - [Build mechanism/workflow panels](references/diagram-spec.md) from source-bound claims.
 - [Build editable charts](references/chart-spec.md) from CSV/TSV observations.
 - [Edit an existing SVG](references/editing.md) while preserving originals and untouched objects.

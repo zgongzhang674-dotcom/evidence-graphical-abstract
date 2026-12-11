@@ -6,8 +6,16 @@ official case, expected hidden answer or evidence of measured Skill gain.
 From any directory, with Python 3.10+ and a working SVG/PDF renderer:
 
 ```bash
+python -B /skills/weekly-skill/examples/run_scene_example.py --out /app/work/scene-example
 python -B /skills/weekly-skill/examples/run_example.py --out /app/work/example
 ```
+
+The first command draws matched membrane conditions as native SVG objects and
+binds every visible scientific object to source evidence with `bind_scene.py`.
+`scene-example/artifacts/` contains the actual editable SVG, PDF/PNG previews,
+provenance and export records; `table-mappings.json` retains exact supplied cells.
+The two conditions and data remain unchanged from the second example; appearance
+is a design demonstration, not a measured Agent quality gain.
 
 The script creates actual source-bound specs and runs the composer. Expected
 **example output structure**, not pre-rendered answers:
